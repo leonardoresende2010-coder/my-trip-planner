@@ -347,6 +347,62 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
     }
   });
 
+  // Budget evaluation endpoint
+  app.post("/api/budget/evaluate", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const { orcamento, duracao, numPessoas, estilo } = req.body;
+
+      if (!orcamento || !duracao || !numPessoas) {
+        return res.status(400).json({ error: "Orcamento, duracao, and numPessoas are required" });
+      }
+
+      const dailyBudget = orcamento / duracao / numPessoas;
+      
+      const thresholds = {
+        low: 150,
+        medium: 400,
+        high: 800,
+      };
+
+      let perfilRecomendado: string;
+      let fits: boolean;
+      let avaliacaoOrcamento: string;
+
+      if (dailyBudget >= thresholds.high) {
+        perfilRecomendado = "high";
+        fits = estilo === "high" || estilo === "mixed";
+        avaliacaoOrcamento = "Orcamento excelente! Voce pode aproveitar experiencias premium.";
+      } else if (dailyBudget >= thresholds.medium) {
+        perfilRecomendado = "medium";
+        fits = estilo === "medium" || estilo === "mixed" || estilo === "high";
+        avaliacaoOrcamento = estilo === "high" 
+          ? "Orcamento moderado. Considere reduzir para estilo moderado ou misto."
+          : "Orcamento adequado para viagem moderada com boas experiencias.";
+      } else if (dailyBudget >= thresholds.low) {
+        perfilRecomendado = "low";
+        fits = estilo === "low" || estilo === "mixed";
+        avaliacaoOrcamento = estilo === "low"
+          ? "Orcamento economico. Perfeito para viajantes que querem explorar com economia."
+          : "Orcamento apertado para o estilo selecionado. Considere opcoes mais economicas.";
+      } else {
+        perfilRecomendado = "low";
+        fits = false;
+        avaliacaoOrcamento = "Orcamento muito limitado. Considere reduzir duracao ou numero de pessoas.";
+      }
+
+      res.json({
+        avaliacaoOrcamento,
+        perfilRecomendado,
+        dailyBudget: Math.round(dailyBudget * 100) / 100,
+        fits,
+        thresholds,
+      });
+    } catch (error) {
+      console.error("Error evaluating budget:", error);
+      res.status(500).json({ error: "Failed to evaluate budget" });
+    }
+  });
+
   // POI endpoints
   app.post("/api/poi/nearby", async (req: Request, res: Response) => {
     try {
