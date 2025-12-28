@@ -108,3 +108,47 @@ export type Conversation = typeof conversations.$inferSelect;
 export type InsertConversation = z.infer<typeof insertConversationSchema>;
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
+
+// Traveler Profile for personalized recommendations
+export const travelerProfiles = pgTable("traveler_profiles", {
+  id: serial("id").primaryKey(),
+  estilo: text("estilo").notNull().default("medium"), // low, medium, high
+  ritmo: text("ritmo").notNull().default("normal"), // leve, normal, intenso
+  interesses: text("interesses").array().notNull().default([]), // cultura, comida, natureza, urbano
+  sensibilidades: text("sensibilidades").array().notNull().default([]), // cansaço, assédio, risco
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertTravelerProfileSchema = createInsertSchema(travelerProfiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertTravelerProfile = z.infer<typeof insertTravelerProfileSchema>;
+export type TravelerProfile = typeof travelerProfiles.$inferSelect;
+
+// Points of Interest for nearby and destination POIs
+export const pointsOfInterest = pgTable("points_of_interest", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // restaurante, atração, natureza, cultural, compras
+  description: text("description"),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  city: text("city"),
+  country: text("country"),
+  imageUrl: text("image_url"),
+  rating: real("rating"),
+  estimatedCost: real("estimated_cost"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertPoiSchema = createInsertSchema(pointsOfInterest).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPoi = z.infer<typeof insertPoiSchema>;
+export type PointOfInterest = typeof pointsOfInterest.$inferSelect;

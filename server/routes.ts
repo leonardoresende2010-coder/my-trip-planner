@@ -35,7 +35,12 @@ export async function registerRoutes(
         return res.json(existingDestinations[0]);
       }
 
-      const prompt = `Você é um especialista em viagens para brasileiros. Analise o destino "${query}" e forneça informações detalhadas no formato JSON.
+      const profile = await storage.getLatestProfile();
+      const profileContext = profile 
+        ? `\n\nPerfil do viajante: Estilo=${profile.estilo}, Ritmo=${profile.ritmo}, Interesses=${profile.interesses.join(",")}, Sensibilidades=${profile.sensibilidades.join(",")}`
+        : "";
+
+      const prompt = `Você é um especialista em viagens para brasileiros. Analise o destino "${query}" e forneça informações detalhadas no formato JSON.${profileContext}
 
 IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações adicionais.
 
@@ -108,15 +113,21 @@ Considere a taxa de câmbio atual e custos reais para brasileiros viajando para 
         return res.status(400).json({ error: "Context is required" });
       }
 
+      const profile = await storage.getLatestProfile();
+      const profileContext = profile 
+        ? `\n\nPerfil do viajante: Estilo=${profile.estilo}, Ritmo=${profile.ritmo}, Interesses=${profile.interesses.join(",")}, Sensibilidades=${profile.sensibilidades.join(",")}`
+        : "";
+
       const prompt = `Você é um guia de viagem especializado em experiências "lado B" - lugares autênticos, fora do circuito turístico tradicional, perfeitos para brasileiros que querem vivenciar o destino como um local.
 
-O viajante disse: "${context}"
+O viajante disse: "${context}"${profileContext}
 
 Sugira exatamente 3 atividades que se encaixem perfeitamente no contexto e humor do viajante. Foque em experiências:
 - Relaxantes se a pessoa está cansada
 - Cobertas se está chovendo
 - Autênticas e locais (não turísticas)
 - Acessíveis para brasileiros
+- Alinhadas com o perfil e interesses do viajante
 
 IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
 
@@ -126,17 +137,23 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
     {
       "title": "<nome curto da atividade>",
       "description": "<descrição de 2-3 frases explicando o local e por que é especial>",
-      "type": "<Relaxamento | Cultura | Gastronomia | Música | Natureza | Compras>"
+      "type": "<Relaxamento | Cultura | Gastronomia | Música | Natureza | Compras>",
+      "lat": <latitude do local se conhecida, ou null>,
+      "lng": <longitude do local se conhecida, ou null>
     },
     {
       "title": "<nome curto da atividade>",
       "description": "<descrição de 2-3 frases>",
-      "type": "<tipo>"
+      "type": "<tipo>",
+      "lat": <latitude ou null>,
+      "lng": <longitude ou null>
     },
     {
       "title": "<nome curto da atividade>",
       "description": "<descrição de 2-3 frases>",
-      "type": "<tipo>"
+      "type": "<tipo>",
+      "lat": <latitude ou null>,
+      "lng": <longitude ou null>
     }
   ]
 }`;
@@ -163,7 +180,13 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
 
       res.json({
         destination: plannerData.destination,
-        suggestions: plannerData.suggestions || [],
+        suggestions: (plannerData.suggestions || []).map((s: any) => ({
+          title: s.title,
+          description: s.description,
+          type: s.type,
+          lat: s.lat || null,
+          lng: s.lng || null,
+        })),
       });
     } catch (error) {
       console.error("Error in planner:", error);
@@ -244,5 +267,272 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
     }
   });
 
+  // Traveler Profile endpoints
+  app.get("/api/profile", async (req: Request, res: Response) => {
+    try {
+      const profile = await storage.getLatestProfile();
+      res.json(profile || null);
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+      res.status(500).json({ error: "Failed to fetch profile" });
+    }
+  });
+
+  app.post("/api/profile", async (req: Request, res: Response) => {
+    try {
+      const { estilo, ritmo, interesses, sensibilidades } = req.body;
+      const profile = await storage.createTravelerProfile({
+        estilo: estilo || "medium",
+        ritmo: ritmo || "normal",
+        interesses: interesses || [],
+        sensibilidades: sensibilidades || [],
+      });
+      res.status(201).json(profile);
+    } catch (error) {
+      console.error("Error creating profile:", error);
+      res.status(500).json({ error: "Failed to create profile" });
+    }
+  });
+
+  app.patch("/api/profile/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      const profile = await storage.updateTravelerProfile(id, updates);
+      if (!profile) {
+        return res.status(404).json({ error: "Profile not found" });
+      }
+      res.json(profile);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  // POI endpoints
+  app.post("/api/poi/nearby", async (req: Request, res: Response) => {
+    try {
+      const { lat, lng, radius = 10 } = req.body;
+      
+      if (!lat || !lng) {
+        return res.status(400).json({ error: "Latitude and longitude are required" });
+      }
+
+      const existingPois = await storage.getPoisNearby(lat, lng, radius);
+      if (existingPois.length > 0) {
+        return res.json(existingPois);
+      }
+
+      const profile = await storage.getLatestProfile();
+      const profileContext = profile 
+        ? `Perfil do viajante: Estilo=${profile.estilo}, Ritmo=${profile.ritmo}, Interesses=${profile.interesses.join(",")}, Sensibilidades=${profile.sensibilidades.join(",")}`
+        : "Perfil padrão: viajante moderado";
+
+      const prompt = `Você é um especialista em viagens. Gere 6 pontos de interesse próximos às coordenadas (${lat}, ${lng}).
+
+${profileContext}
+
+IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
+
+{
+  "pois": [
+    {
+      "name": "<nome do local>",
+      "type": "<restaurante | atração | natureza | cultural | compras>",
+      "description": "<descrição curta de 1-2 frases>",
+      "lat": <latitude próxima>,
+      "lng": <longitude próxima>,
+      "rating": <nota de 1-5>,
+      "estimatedCost": <custo estimado em BRL>
+    }
+  ]
+}`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+
+      const text = response.text || "";
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      
+      if (!jsonMatch) {
+        return res.status(500).json({ error: "Failed to parse AI response" });
+      }
+
+      const data = JSON.parse(jsonMatch[0]);
+      const pois = await storage.createManyPois(
+        (data.pois || []).map((p: any) => ({
+          name: p.name,
+          type: p.type,
+          description: p.description,
+          lat: p.lat || lat + (Math.random() - 0.5) * 0.02,
+          lng: p.lng || lng + (Math.random() - 0.5) * 0.02,
+          rating: p.rating,
+          estimatedCost: p.estimatedCost,
+        }))
+      );
+
+      res.json(pois);
+    } catch (error) {
+      console.error("Error fetching nearby POIs:", error);
+      res.status(500).json({ error: "Failed to fetch nearby POIs" });
+    }
+  });
+
+  app.post("/api/poi/destination", async (req: Request, res: Response) => {
+    try {
+      const { city, country } = req.body;
+      
+      if (!city) {
+        return res.status(400).json({ error: "City is required" });
+      }
+
+      const existingPois = await storage.getPoisByCity(city);
+      if (existingPois.length > 0) {
+        return res.json(existingPois);
+      }
+
+      const profile = await storage.getLatestProfile();
+      const profileContext = profile 
+        ? `Perfil do viajante: Estilo=${profile.estilo}, Ritmo=${profile.ritmo}, Interesses=${profile.interesses.join(",")}, Sensibilidades=${profile.sensibilidades.join(",")}`
+        : "Perfil padrão: viajante moderado";
+
+      const prompt = `Você é um especialista em viagens para ${city}${country ? ", " + country : ""}. Gere 8 pontos de interesse imperdíveis na cidade.
+
+${profileContext}
+
+IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
+
+{
+  "pois": [
+    {
+      "name": "<nome do local>",
+      "type": "<restaurante | atração | natureza | cultural | compras>",
+      "description": "<descrição curta de 1-2 frases>",
+      "lat": <latitude real do local>,
+      "lng": <longitude real do local>,
+      "city": "${city}",
+      "country": "${country || ""}",
+      "rating": <nota de 1-5>,
+      "estimatedCost": <custo estimado em BRL>
+    }
+  ]
+}`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+
+      const text = response.text || "";
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      
+      if (!jsonMatch) {
+        return res.status(500).json({ error: "Failed to parse AI response" });
+      }
+
+      const data = JSON.parse(jsonMatch[0]);
+      const pois = await storage.createManyPois(
+        (data.pois || []).map((p: any) => ({
+          name: p.name,
+          type: p.type,
+          description: p.description,
+          lat: p.lat,
+          lng: p.lng,
+          city: p.city || city,
+          country: p.country || country,
+          rating: p.rating,
+          estimatedCost: p.estimatedCost,
+        }))
+      );
+
+      res.json(pois);
+    } catch (error) {
+      console.error("Error fetching destination POIs:", error);
+      res.status(500).json({ error: "Failed to fetch destination POIs" });
+    }
+  });
+
+  // Route optimization endpoint
+  app.post("/api/routes/optimize", async (req: Request, res: Response) => {
+    try {
+      const { poiIds, startLat, startLng } = req.body;
+
+      if (!poiIds || poiIds.length === 0) {
+        return res.status(400).json({ error: "POI IDs are required" });
+      }
+
+      const pois = await Promise.all(
+        poiIds.map((id: number) => storage.getPoi(id))
+      );
+      
+      const validPois = pois.filter(Boolean) as any[];
+      
+      if (validPois.length === 0) {
+        return res.status(404).json({ error: "No valid POIs found" });
+      }
+
+      // Nearest neighbor algorithm for route optimization
+      const optimizedRoute: any[] = [];
+      const remaining = [...validPois];
+      let currentLat = startLat || remaining[0].lat;
+      let currentLng = startLng || remaining[0].lng;
+
+      while (remaining.length > 0) {
+        let nearestIdx = 0;
+        let nearestDist = Infinity;
+
+        remaining.forEach((poi, idx) => {
+          const dist = haversineDistance(currentLat, currentLng, poi.lat, poi.lng);
+          if (dist < nearestDist) {
+            nearestDist = dist;
+            nearestIdx = idx;
+          }
+        });
+
+        const nearest = remaining.splice(nearestIdx, 1)[0];
+        optimizedRoute.push({
+          ...nearest,
+          distanceFromPrevious: nearestDist,
+        });
+        currentLat = nearest.lat;
+        currentLng = nearest.lng;
+      }
+
+      // Calculate total distance
+      let totalDistance = 0;
+      optimizedRoute.forEach(poi => {
+        totalDistance += poi.distanceFromPrevious || 0;
+      });
+
+      // Generate Google Maps multi-stop URL
+      const waypoints = optimizedRoute.map(p => `${p.lat},${p.lng}`).join("/");
+      const mapsUrl = startLat && startLng
+        ? `https://www.google.com/maps/dir/${startLat},${startLng}/${waypoints}`
+        : `https://www.google.com/maps/dir/${waypoints}`;
+
+      res.json({
+        route: optimizedRoute,
+        totalDistanceKm: Math.round(totalDistance * 10) / 10,
+        mapsUrl,
+      });
+    } catch (error) {
+      console.error("Error optimizing route:", error);
+      res.status(500).json({ error: "Failed to optimize route" });
+    }
+  });
+
   return httpServer;
+}
+
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLng/2) * Math.sin(dLng/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
 }

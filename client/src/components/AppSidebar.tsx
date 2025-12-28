@@ -1,5 +1,5 @@
 import { useLocation, Link } from "wouter";
-import { MapPin, Brain, FileText, Compass } from "lucide-react";
+import { MapPin, Brain, FileText, Compass, Navigation, User } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -21,6 +21,12 @@ const menuItems = [
     description: "Buscar destinos",
   },
   {
+    title: "Explorar",
+    url: "/explore",
+    icon: Navigation,
+    description: "Pontos de interesse",
+  },
+  {
     title: "Planejador IA",
     url: "/planner",
     icon: Brain,
@@ -31,6 +37,12 @@ const menuItems = [
     url: "/documents",
     icon: FileText,
     description: "Carteira de viagem",
+  },
+  {
+    title: "Meu Perfil",
+    url: "/profile",
+    icon: User,
+    description: "Preferências de viagem",
   },
 ];
 

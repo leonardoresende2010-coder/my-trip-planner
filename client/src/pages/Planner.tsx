@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Brain, Send, Loader2, Sparkles, MapPin, Coffee, Music, Book } from "lucide-react";
+import { Brain, Send, Loader2, Sparkles, MapPin, Coffee, Music, Book, Navigation } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,18 +8,36 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { EmptyState } from "@/components/EmptyState";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useLocation } from "@/contexts/LocationContext";
 import type { AiQuery } from "@shared/schema";
 
 interface Suggestion {
   title: string;
   description: string;
   type: string;
+  lat?: number;
+  lng?: number;
 }
 
 export default function Planner() {
   const [context, setContext] = useState("");
   const [currentSuggestions, setCurrentSuggestions] = useState<Suggestion[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { lat, lng, hasLocation } = useLocation();
+
+  const handleDirections = (suggestion: Suggestion) => {
+    if (suggestion.lat && suggestion.lng) {
+      const origin = hasLocation ? `${lat},${lng}` : "";
+      const destination = `${suggestion.lat},${suggestion.lng}`;
+      const url = origin
+        ? `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`
+        : `https://www.google.com/maps/search/?api=1&query=${destination}`;
+      window.open(url, "_blank");
+    } else {
+      const query = encodeURIComponent(suggestion.title);
+      window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, "_blank");
+    }
+  };
 
   const { data: history } = useQuery<AiQuery[]>({
     queryKey: ["/api/ai-queries"],
@@ -146,7 +164,7 @@ export default function Planner() {
                 {currentSuggestions.map((suggestion, index) => (
                   <div
                     key={index}
-                    className="p-4 rounded-lg bg-muted/50 hover-elevate cursor-pointer"
+                    className="p-4 rounded-lg bg-muted/50"
                     data-testid={`card-suggestion-${index}`}
                   >
                     <div className="flex items-start gap-3">
@@ -154,11 +172,20 @@ export default function Planner() {
                         {getSuggestionIcon(suggestion.type)}
                       </div>
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <h3 className="font-semibold">{suggestion.title}</h3>
-                          <Badge variant="secondary" size="sm">{suggestion.type}</Badge>
+                          <Badge variant="secondary">{suggestion.type}</Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground">{suggestion.description}</p>
+                        <p className="text-sm text-muted-foreground mb-3">{suggestion.description}</p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDirections(suggestion)}
+                          data-testid={`button-directions-${index}`}
+                        >
+                          <Navigation className="h-4 w-4 mr-1" />
+                          Como Chegar
+                        </Button>
                       </div>
                     </div>
                   </div>

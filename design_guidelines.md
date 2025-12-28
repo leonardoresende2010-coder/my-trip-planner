@@ -1,150 +1,184 @@
-# Travel App Design Guidelines
+# Perrengue Travel Planning App - Design Guidelines
 
 ## Design Approach
-**Reference-Based Strategy** - Drawing inspiration from Airbnb's card-based exploration, Booking.com's content density, and modern travel platforms' visual storytelling.
+**Reference-Based Strategy** - Dashboard application inspired by GoLand IDE's professional interface combined with modern travel platforms. Primary reference: GoLand's clean sidebar navigation, structured content areas, and information density.
 
 **Core Principles:**
-- Visual-first experience with stunning destination imagery
-- Seamless discovery and booking flow
-- Trust-building through social proof and transparency
-- Mobile-optimized from the ground up
+- Professional dashboard aesthetic with navy blue (#1E3A8A) as primary brand color
+- Sidebar-first navigation for feature access
+- Card-based content organization with visual hierarchy
+- Data visualization through metrics and statistics
+- Trust-building through structured information display
 
 ---
 
 ## Typography System
 
 **Font Families:**
-- Primary: Inter (headings, UI elements)
-- Secondary: System UI (body text, forms)
+- Primary: Inter (all UI elements, headings)
+- Monospace: JetBrains Mono (document numbers, reference codes)
 
 **Scale:**
-- Hero Headlines: text-5xl to text-7xl, font-bold
-- Section Titles: text-3xl to text-4xl, font-semibold
-- Card Titles: text-xl, font-semibold
-- Body: text-base, font-normal
-- Captions/Meta: text-sm, text-gray-600
+- Page Titles: text-3xl, font-bold
+- Section Headers: text-2xl, font-semibold
+- Card Titles: text-lg, font-semibold
+- Body/UI: text-base, font-normal
+- Metrics/Stats: text-4xl, font-bold
+- Labels/Meta: text-sm, text-gray-600
 
 ---
 
 ## Layout System
 
-**Spacing Primitives:** Use Tailwind units of 4, 6, 8, 12, 16, 24
-- Component padding: p-6, p-8
-- Section spacing: py-16, py-24
-- Card gaps: gap-6, gap-8
-- Micro-spacing: space-y-4, space-x-4
+**Spacing Primitives:** Tailwind units of 4, 6, 8, 12, 16, 20, 24
 
-**Grid Structure:**
-- Desktop: 3-4 column grids for destination cards
-- Tablet: 2 columns
-- Mobile: Single column stack
+**Application Structure:**
+- Sidebar: Fixed width 280px (w-70), full height with navy background
+- Main content: Remaining width with max-w-7xl container, px-8 py-6
+- Card spacing: gap-6 for grids
+- Section padding: py-8, pb-12 for separation
 
-**Container Widths:**
-- Full sections: max-w-7xl mx-auto px-6
-- Content blocks: max-w-6xl
-- Search/filters: max-w-4xl
+**Grid Patterns:**
+- Metrics/Stats: 3-4 columns (grid-cols-4)
+- Destination cards: 3 columns (grid-cols-3)
+- Document cards: 2 columns (grid-cols-2)
+- All grids collapse to single column on mobile
 
 ---
 
 ## Component Library
 
-**Navigation:**
-- Sticky header with logo, search bar, user menu
-- Mobile: Hamburger menu with full-screen overlay
-- Secondary nav for categories (Stays, Experiences, Flights)
+**Sidebar Navigation:**
+- Navy blue background (#1E3A8A)
+- Logo at top with app name "Perrengue" (text-white, text-2xl, font-bold, p-6)
+- Icon-based menu items with labels (Heroicons)
+- Navigation items: Search, AI Planner, Documents, Points of Interest, Profile
+- Active state: Lighter blue background, left border accent
+- Icons size: h-6 w-6, with text-base labels
+- Bottom section: User profile card with avatar and name
 
-**Hero Section:**
-- Full-width background image with search overlay
-- Centered search form with blurred background (backdrop-blur-xl bg-white/90)
-- Headline + subheadline above search
-- Height: min-h-[600px] on desktop
+**Dashboard Cards:**
+- White backgrounds with rounded-xl borders
+- Subtle shadow: shadow-sm
+- Padding: p-6
+- Each card has header with title and action icon
+- Consistent height for metric cards, flexible for content cards
+
+**Statistics Cards:**
+- Grid of 4 cards showing key metrics
+- Large number display (text-4xl, font-bold, text-navy)
+- Label below (text-sm, text-gray-600)
+- Optional trend indicator (arrow icon + percentage)
 
 **Destination Cards:**
-- Image carousel with rounded corners (rounded-xl)
-- Wishlist heart icon (top-right overlay)
-- Title, location, rating stars, price
-- Hover: Subtle scale transform
+- Image top (aspect-ratio 16:9, rounded-t-xl)
+- Rating badge overlay (top-right, backdrop-blur-md, bg-white/90, rounded-lg, px-3 py-1)
+- Content section: title, location (with MapPin icon), price, quick stats
+- Save/bookmark icon (top-right, separate from rating)
+- Border: border border-gray-200
 
-**Search & Filters:**
-- Prominent search bar with location, dates, guests
-- Filter pills for categories, price range, amenities
-- Map view toggle
-- Sort dropdown (Price, Rating, Distance)
+**Document Wallet Cards:**
+- Icon or document preview thumbnail on left
+- Document type, name, expiry date
+- Status badge (Valid/Expiring Soon - color-coded)
+- Action menu (three-dot icon)
 
-**Booking Components:**
-- Sticky booking card on detail pages
-- Date picker calendar
-- Guest selector dropdown
-- Price breakdown with transparency
-- Clear CTA buttons
+**AI Planner Interface:**
+- Chat-style interface with message bubbles
+- Itinerary cards generated by AI
+- Timeline view with connected dots for multi-day plans
+- Map integration showing planned route
 
-**Trust Elements:**
-- Star ratings with review counts
-- Host/property badges (Verified, Superhost)
-- Recent booking notifications
-- Cancellation policy highlights
+**Search Interface:**
+- Prominent search bar at top of page (max-w-2xl)
+- Filter chips below for quick refinement
+- Results as destination cards grid
+- Map toggle button (switches to map view)
 
-**Footer:**
-- Multi-column layout (Destinations, Support, Company, Legal)
-- Newsletter signup with destination inspiration
-- Social links and app download buttons
-- Language/currency selectors
+**Calendar Widget:**
+- Date picker for trip planning
+- Range selection with visual connection
+- Highlighted dates for booked trips
+- Month view with compact design
+
+**Points of Interest:**
+- List view with image thumbnails
+- Category filters (Restaurants, Attractions, Shopping)
+- Distance from user/destination
+- Rating and review count
+- Add to itinerary button
+
+**Top Bar (Main Content Area):**
+- Breadcrumb navigation on left
+- Search input (medium width)
+- Notification bell and user menu on right
+- Height: h-16, border-b border-gray-200
 
 ---
 
 ## Images
 
-**Hero Image:**
-- Large, inspiring landscape/cityscape of popular destination
-- Optimized for emotional impact and wanderlust
-- Position: Full-width, 600px height minimum
-
 **Destination Cards:**
-- High-quality photos showcasing accommodations/experiences
-- 16:10 aspect ratio preferred
-- Multiple images per card (carousel)
+- High-quality travel photography
+- 16:9 aspect ratio
+- Focus on iconic landmarks, beaches, cityscapes
+- 3 images per card in carousel format
+- Optimized for emotional appeal
 
-**Detail Pages:**
-- Gallery grid (1 large + 4 smaller images)
-- Location maps integrated
-- Host/property photos for trust
+**Points of Interest:**
+- Square thumbnails (1:1 ratio)
+- Restaurant dishes, attraction exteriors, shopping areas
+- Smaller size (128px x 128px)
 
-**Category Sections:**
-- Icon illustrations for travel types (Beach, Mountain, City, Adventure)
-- Lifestyle imagery showing experiences, not just places
+**AI Planner Results:**
+- Inline destination thumbnails
+- Map screenshots showing routes
+- Activity preview images
 
-**Placement Strategy:**
-- Hero: Single impactful destination image
-- Cards: 3-5 images per listing in carousel
-- Features: Icons with supporting imagery
-- Testimonials: Traveler photos with reviews
-- Footer: Small destination thumbnails in newsletter section
+**Document Wallet:**
+- Passport/ID document icons (not actual documents for privacy)
+- Generic flight ticket illustrations
+- Hotel booking confirmation icons
+
+**Hero Sections:**
+- No traditional hero - dashboard layout starts with metrics and content immediately
+- Welcome banner with Brazilian travel imagery (subtle background, max height 200px)
 
 ---
 
 ## Key Interactions
 
-**Search Flow:**
-1. Prominent search on homepage
-2. Filter refinement on results
-3. Card click → detail page
-4. Sticky booking → checkout
+**Navigation:**
+- Sidebar items highlight on hover (bg-blue-700)
+- Smooth transitions between sections
+- Persistent sidebar on desktop, slide-out drawer on mobile
 
-**Micro-interactions:**
-- Wishlist heart animation
-- Image carousel smooth transitions
-- Search autocomplete with suggestions
-- Loading states for search results
+**Cards:**
+- Hover: subtle elevation increase (shadow-md)
+- Click: navigate to detail view
+- Image carousel: dots navigation, swipe gestures
+
+**Forms:**
+- Search autocomplete with destination suggestions
+- Date picker modal with calendar view
+- Guest/traveler count selector
+- Instant filter application (no submit button needed)
+
+**Dashboard Updates:**
+- Real-time trip countdown timers
+- Document expiry warnings (orange/red states)
+- New AI suggestion notifications
 
 **Responsive Behavior:**
-- Search bar collapses on mobile scroll
-- Grid adjusts: 4→2→1 columns
-- Sticky booking card becomes bottom sheet on mobile
+- Sidebar collapses to hamburger menu on mobile
+- 4-column metric grid becomes 2-column on tablet, stacked on mobile
+- Cards maintain aspect ratios across breakpoints
 
 ---
 
 ## Icons
 **Library:** Heroicons (via CDN)
-- Search, Heart, Star, MapPin, Calendar, Users, Filter icons throughout
+- Navigation: MagnifyingGlass, Sparkles (AI), DocumentText, MapPin, User
+- UI: ChevronRight, Heart, Star, Calendar, Clock, Bell, EllipsisVertical
 
-This travel app emphasizes visual discovery, seamless booking, and trust-building through a modern, Airbnb-inspired interface with unique touches for differentiation.
+This dashboard-first design emphasizes professional organization, data clarity, and efficient trip planning for Brazilian travelers.
