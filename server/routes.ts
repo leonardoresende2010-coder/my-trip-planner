@@ -347,6 +347,80 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
     }
   });
 
+  // Destination suggestions based on profile
+  app.get("/api/destinations/suggestions", isAuthenticated, async (req: any, res: Response) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const profile = await storage.getProfileByUserId(userId);
+      if (!profile) {
+        return res.status(400).json({ error: "Profile not found. Complete your profile first." });
+      }
+
+      const budgetLabel = profile.estilo === "low" ? "economico" : profile.estilo === "high" ? "premium" : "moderado";
+      const climaPrefs = profile.preferenciasClima?.length > 0 ? profile.preferenciasClima.join(", ") : "qualquer clima";
+      const interesses = profile.interesses?.length > 0 ? profile.interesses.join(", ") : "cultura, gastronomia";
+      const sensibilidades = profile.sensibilidades?.length > 0 ? profile.sensibilidades.join(", ") : "nenhuma";
+      const groupInfo = `${profile.numAdultos} adultos${profile.numCriancas > 0 ? ` e ${profile.numCriancas} criancas` : ""}, faixa etaria ${profile.idadeMedia}`;
+
+      const prompt = `Voce e um especialista em viagens internacionais para brasileiros. Com base no perfil abaixo, sugira 4 destinos internacionais ideais.
+
+PERFIL DO VIAJANTE:
+- Orcamento: ${budgetLabel}
+- Grupo: ${groupInfo}
+- Duracao da viagem: ${profile.duracaoDias} dias
+- Clima preferido: ${climaPrefs}
+- Interesses: ${interesses}
+- Sensibilidades (evitar): ${sensibilidades}
+- Ritmo: ${profile.ritmo}
+
+IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicacoes.
+
+{
+  "suggestions": [
+    {
+      "city": "<nome da cidade>",
+      "country": "<pais>",
+      "reasoning": "<explicacao curta de 1-2 frases de por que combina com o perfil>",
+      "matchScore": <numero de 1-100 indicando compatibilidade>,
+      "highlights": ["<destaque 1>", "<destaque 2>", "<destaque 3>"],
+      "estimatedDailyCost": <custo diario estimado em BRL>
+    }
+  ]
+}
+
+Considere destinos variados (Europa, Asia, Americas) que combinem com o perfil. Priorize seguranca, custo-beneficio e facilidade para brasileiros.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+
+      const text = response.text || "";
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+
+      if (!jsonMatch) {
+        return res.status(500).json({ error: "Failed to parse AI response" });
+      }
+
+      const data = JSON.parse(jsonMatch[0]);
+      res.json({
+        suggestions: data.suggestions || [],
+        profile: {
+          estilo: profile.estilo,
+          ritmo: profile.ritmo,
+          interesses: profile.interesses,
+        },
+      });
+    } catch (error) {
+      console.error("Error generating destination suggestions:", error);
+      res.status(500).json({ error: "Failed to generate suggestions" });
+    }
+  });
+
   // Budget evaluation endpoint
   app.post("/api/budget/evaluate", isAuthenticated, async (req: any, res: Response) => {
     try {
