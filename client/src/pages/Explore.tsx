@@ -7,8 +7,40 @@ import { Badge } from "@/components/ui/badge";
 import { POICard } from "@/components/POICard";
 import { useLocation } from "@/contexts/LocationContext";
 import { apiRequest } from "@/lib/queryClient";
-import { MapPin, Navigation, Search, Loader2, Route, ExternalLink } from "lucide-react";
+import { MapPin, Navigation, Search, Loader2, Route, ExternalLink, MessageSquare, Play, ThumbsUp, ThumbsDown, Minus, AlertCircle, Youtube } from "lucide-react";
 import type { PointOfInterest } from "@shared/schema";
+
+interface Review {
+  source: string;
+  summary: string;
+  sentiment: "positivo" | "neutro" | "negativo";
+  highlights: string[];
+  warnings: string[];
+  date: string | null;
+}
+
+interface ReviewsData {
+  destination: string;
+  reviews: Review[];
+  overallSentiment: string;
+  keyTakeaways: string[];
+  brazilianSpecificTips: string[];
+}
+
+interface Video {
+  title: string;
+  channel: string;
+  description: string;
+  relevance: string;
+  searchUrl: string;
+  topics: string[];
+}
+
+interface VideosData {
+  searchQuery: string;
+  videos: Video[];
+  recommendedChannels: { name: string; specialty: string; channelUrl: string }[];
+}
 
 export default function Explore() {
   const { lat, lng, hasLocation, loading: locationLoading, error: locationError, requestLocation } = useLocation();
@@ -16,6 +48,8 @@ export default function Explore() {
   const [destinationPois, setDestinationPois] = useState<PointOfInterest[]>([]);
   const [selectedPois, setSelectedPois] = useState<PointOfInterest[]>([]);
   const [citySearch, setCitySearch] = useState("");
+  const [reviewsData, setReviewsData] = useState<ReviewsData | null>(null);
+  const [videosData, setVideosData] = useState<VideosData | null>(null);
 
   const nearbyMutation = useMutation({
     mutationFn: async () => {
@@ -43,6 +77,30 @@ export default function Explore() {
       return res.json();
     },
   });
+
+  const reviewsMutation = useMutation({
+    mutationFn: async (destination: string) => {
+      const res = await apiRequest("POST", "/api/reviews/brazilian", { destination });
+      return res.json();
+    },
+    onSuccess: (data) => setReviewsData(data),
+  });
+
+  const videosMutation = useMutation({
+    mutationFn: async (destination: string) => {
+      const res = await apiRequest("POST", "/api/videos/search", { destination });
+      return res.json();
+    },
+    onSuccess: (data) => setVideosData(data),
+  });
+
+  const getSentimentIcon = (sentiment: string) => {
+    switch (sentiment) {
+      case "positivo": return <ThumbsUp className="h-4 w-4 text-green-500" />;
+      case "negativo": return <ThumbsDown className="h-4 w-4 text-red-500" />;
+      default: return <Minus className="h-4 w-4 text-yellow-500" />;
+    }
+  };
 
   const handleSearchNearby = () => {
     if (hasLocation) {
@@ -234,6 +292,193 @@ export default function Explore() {
               </p>
             </CardContent>
           </Card>
+        )}
+
+        {(destinationPois.length > 0 || citySearch) && (
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Avaliacoes Brasileiras
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Veja o que viajantes brasileiros dizem sobre {citySearch || "este destino"}
+                </p>
+                <Button 
+                  onClick={() => reviewsMutation.mutate(citySearch)}
+                  disabled={reviewsMutation.isPending || !citySearch.trim()}
+                  className="w-full"
+                  data-testid="button-search-reviews"
+                >
+                  {reviewsMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                  )}
+                  Buscar Avaliacoes
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Youtube className="h-5 w-5" />
+                  Videos de Viagem
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Assista videos de criadores brasileiros sobre {citySearch || "este destino"}
+                </p>
+                <Button 
+                  onClick={() => videosMutation.mutate(citySearch)}
+                  disabled={videosMutation.isPending || !citySearch.trim()}
+                  className="w-full"
+                  data-testid="button-search-videos"
+                >
+                  {videosMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Play className="h-4 w-4 mr-2" />
+                  )}
+                  Buscar Videos
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {reviewsData && (
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+              <MessageSquare className="h-5 w-5" />
+              Avaliacoes de {reviewsData.destination}
+              {getSentimentIcon(reviewsData.overallSentiment)}
+            </h2>
+            
+            {reviewsData.keyTakeaways.length > 0 && (
+              <Card className="bg-muted/50">
+                <CardContent className="p-4">
+                  <h3 className="font-medium mb-2">Principais Conclusoes</h3>
+                  <ul className="list-disc list-inside space-y-1 text-sm">
+                    {reviewsData.keyTakeaways.map((takeaway, idx) => (
+                      <li key={idx}>{takeaway}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {reviewsData.reviews.map((review, idx) => (
+                <Card key={idx} data-testid={`card-review-${idx}`}>
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="secondary">{review.source}</Badge>
+                      {getSentimentIcon(review.sentiment)}
+                    </div>
+                    <p className="text-sm">{review.summary}</p>
+                    {review.highlights.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {review.highlights.map((h, hidx) => (
+                          <Badge key={hidx} variant="outline" className="text-xs bg-green-500/10 text-green-700 dark:text-green-400">
+                            {h}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                    {review.warnings.length > 0 && (
+                      <div className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400">
+                        <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                        <span>{review.warnings.join("; ")}</span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {reviewsData.brazilianSpecificTips.length > 0 && (
+              <Card className="border-primary">
+                <CardContent className="p-4">
+                  <h3 className="font-medium mb-2 flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-primary" />
+                    Dicas para Brasileiros
+                  </h3>
+                  <ul className="list-disc list-inside space-y-1 text-sm">
+                    {reviewsData.brazilianSpecificTips.map((tip, idx) => (
+                      <li key={idx}>{tip}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {videosData && (
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+              <Youtube className="h-5 w-5" />
+              Videos sobre {videosData.searchQuery}
+            </h2>
+            
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {videosData.videos.map((video, idx) => (
+                <Card key={idx} className="hover-elevate" data-testid={`card-video-${idx}`}>
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-medium line-clamp-2">{video.title}</h3>
+                    </div>
+                    <Badge variant="secondary">{video.channel}</Badge>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{video.description}</p>
+                    <div className="flex flex-wrap gap-1">
+                      {video.topics.map((topic, tidx) => (
+                        <Badge key={tidx} variant="outline" className="text-xs">
+                          {topic}
+                        </Badge>
+                      ))}
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => window.open(video.searchUrl, "_blank")}
+                      data-testid={`button-watch-video-${idx}`}
+                    >
+                      <Play className="h-4 w-4 mr-2" />
+                      Buscar no YouTube
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {videosData.recommendedChannels.length > 0 && (
+              <Card>
+                <CardContent className="p-4">
+                  <h3 className="font-medium mb-3">Canais Recomendados</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {videosData.recommendedChannels.map((channel, idx) => (
+                      <Button
+                        key={idx}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => window.open(channel.channelUrl, "_blank")}
+                        data-testid={`button-channel-${idx}`}
+                      >
+                        <Youtube className="h-4 w-4 mr-1" />
+                        {channel.name}
+                      </Button>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         )}
       </div>
     </div>

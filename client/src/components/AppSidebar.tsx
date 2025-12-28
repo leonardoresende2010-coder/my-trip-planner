@@ -24,6 +24,12 @@ const menuItems = [
     description: "Buscar destinos",
   },
   {
+    title: "Meu Perfil",
+    url: "/profile",
+    icon: User,
+    description: "Preferencias de viagem",
+  },
+  {
     title: "Explorar",
     url: "/explore",
     icon: Navigation,
@@ -33,19 +39,13 @@ const menuItems = [
     title: "Planejador IA",
     url: "/planner",
     icon: Brain,
-    description: "Sugestões inteligentes",
+    description: "Sugestoes inteligentes",
   },
   {
     title: "Documentos",
     url: "/documents",
     icon: FileText,
     description: "Carteira de viagem",
-  },
-  {
-    title: "Meu Perfil",
-    url: "/profile",
-    icon: User,
-    description: "Preferências de viagem",
   },
 ];
 

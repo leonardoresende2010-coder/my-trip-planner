@@ -703,6 +703,131 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
     }
   });
 
+  // Brazilian reviews search endpoint
+  app.post("/api/reviews/brazilian", async (req: Request, res: Response) => {
+    try {
+      const { destination, poiName } = req.body;
+      
+      if (!destination) {
+        return res.status(400).json({ error: "Destination is required" });
+      }
+
+      const searchContext = poiName 
+        ? `${poiName} em ${destination}` 
+        : destination;
+
+      const prompt = `Voce e um especialista em viagens e conhece bem as experiencias de viajantes brasileiros.
+
+Busque e resuma avaliacoes e experiencias de viajantes BRASILEIROS sobre: "${searchContext}"
+
+Considere fontes como blogs de viagem brasileiros, TripAdvisor (comentarios em portugues), grupos de viagem no Facebook, Reddit r/brasil, Melhores Destinos, Viajantes Nao Viajo Sozinha, etc.
+
+IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
+
+{
+  "destination": "${destination}",
+  "poiName": ${poiName ? `"${poiName}"` : "null"},
+  "reviews": [
+    {
+      "source": "<fonte: blog, forum, TripAdvisor BR, etc>",
+      "summary": "<resumo de 2-3 frases da experiencia relatada>",
+      "sentiment": "<positivo | neutro | negativo>",
+      "highlights": ["<ponto destacado 1>", "<ponto destacado 2>"],
+      "warnings": ["<alerta ou problema mencionado, se houver>"],
+      "date": "<mes/ano aproximado se disponivel, ou null>"
+    }
+  ],
+  "overallSentiment": "<positivo | misto | negativo>",
+  "keyTakeaways": ["<conclusao 1>", "<conclusao 2>", "<conclusao 3>"],
+  "brazilianSpecificTips": ["<dica especifica para brasileiros>", "<outra dica>"]
+}
+
+Gere entre 3 e 5 avaliacoes representativas. Foque em experiencias reais e praticas para brasileiros.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+
+      const text = response.text || "";
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      
+      if (!jsonMatch) {
+        return res.status(500).json({ error: "Failed to parse AI response" });
+      }
+
+      const data = JSON.parse(jsonMatch[0]);
+      res.json(data);
+    } catch (error) {
+      console.error("Error searching Brazilian reviews:", error);
+      res.status(500).json({ error: "Failed to search reviews" });
+    }
+  });
+
+  // YouTube videos search endpoint
+  app.post("/api/videos/search", async (req: Request, res: Response) => {
+    try {
+      const { destination, topic } = req.body;
+      
+      if (!destination) {
+        return res.status(400).json({ error: "Destination is required" });
+      }
+
+      const searchQuery = topic 
+        ? `${destination} ${topic}` 
+        : destination;
+
+      const prompt = `Voce e um especialista em conteudo de viagens no YouTube, focado em criadores brasileiros.
+
+Sugira videos do YouTube relevantes para viajantes brasileiros interessados em: "${searchQuery}"
+
+Considere canais brasileiros populares como Estevam Pelo Mundo, Viaje Comigo, Canal Viagens, Mala Pronta, e outros criadores de conteudo de viagem em portugues.
+
+IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
+
+{
+  "searchQuery": "${searchQuery}",
+  "videos": [
+    {
+      "title": "<titulo sugerido do video>",
+      "channel": "<nome do canal brasileiro>",
+      "description": "<descricao de 1-2 frases do que o video aborda>",
+      "relevance": "<por que e util para o viajante>",
+      "searchUrl": "<URL de busca no YouTube: https://www.youtube.com/results?search_query=...>",
+      "topics": ["<topico 1>", "<topico 2>"]
+    }
+  ],
+  "recommendedChannels": [
+    {
+      "name": "<nome do canal>",
+      "specialty": "<especialidade: viagens economicas, luxo, aventura, familia, etc>",
+      "channelUrl": "<URL do canal no YouTube>"
+    }
+  ]
+}
+
+Sugira entre 4 e 6 videos relevantes e 3 canais recomendados. Gere URLs de busca validas no YouTube usando termos em portugues.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+
+      const text = response.text || "";
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      
+      if (!jsonMatch) {
+        return res.status(500).json({ error: "Failed to parse AI response" });
+      }
+
+      const data = JSON.parse(jsonMatch[0]);
+      res.json(data);
+    } catch (error) {
+      console.error("Error searching YouTube videos:", error);
+      res.status(500).json({ error: "Failed to search videos" });
+    }
+  });
+
   return httpServer;
 }
 
