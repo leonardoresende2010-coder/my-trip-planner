@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { GoogleGenAI } from "@google/genai";
 import multer from "multer";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -21,6 +22,10 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  
+  // Setup Replit Auth (BEFORE other routes)
+  await setupAuth(app);
+  registerAuthRoutes(app);
   
   app.post("/api/destinations/search", async (req: Request, res: Response) => {
     try {
@@ -267,10 +272,14 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
     }
   });
 
-  // Traveler Profile endpoints
-  app.get("/api/profile", async (req: Request, res: Response) => {
+  // Traveler Profile endpoints (protected)
+  app.get("/api/profile", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const profile = await storage.getLatestProfile();
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+      const profile = await storage.getProfileByUserId(userId);
       res.json(profile || null);
     } catch (error) {
       console.error("Error fetching profile:", error);
@@ -278,15 +287,37 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
     }
   });
 
-  app.post("/api/profile", async (req: Request, res: Response) => {
+  app.post("/api/profile", isAuthenticated, async (req: any, res: Response) => {
     try {
-      const { estilo, ritmo, interesses, sensibilidades } = req.body;
-      const profile = await storage.createTravelerProfile({
-        estilo: estilo || "medium",
-        ritmo: ritmo || "normal",
-        interesses: interesses || [],
-        sensibilidades: sensibilidades || [],
-      });
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+      
+      const existingProfile = await storage.getProfileByUserId(userId);
+      if (existingProfile) {
+        return res.status(400).json({ error: "Profile already exists. Use PATCH to update." });
+      }
+      
+      const profileData = {
+        userId,
+        numAdultos: req.body.numAdultos || 1,
+        numCriancas: req.body.numCriancas || 0,
+        numHomens: req.body.numHomens || 0,
+        numMulheres: req.body.numMulheres || 0,
+        idadeMedia: req.body.idadeMedia || "adulto",
+        duracaoDias: req.body.duracaoDias || 7,
+        estilo: req.body.estilo || "medium",
+        ritmo: req.body.ritmo || "normal",
+        preferenciasClima: req.body.preferenciasClima || [],
+        interesses: req.body.interesses || [],
+        sensibilidades: req.body.sensibilidades || [],
+        orcamentoDisponivel: req.body.orcamentoDisponivel,
+        tipoViagem: req.body.tipoViagem || "medium",
+        perfilCompleto: req.body.perfilCompleto || 0,
+      };
+      
+      const profile = await storage.createTravelerProfile(profileData);
       res.status(201).json(profile);
     } catch (error) {
       console.error("Error creating profile:", error);
@@ -294,9 +325,16 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações.
     }
   });
 
-  app.patch("/api/profile/:id", async (req: Request, res: Response) => {
+  app.patch("/api/profile/:id", isAuthenticated, async (req: any, res: Response) => {
     try {
+      const userId = req.user?.claims?.sub;
       const id = parseInt(req.params.id);
+      
+      const existingProfile = await storage.getTravelerProfile(id);
+      if (!existingProfile || existingProfile.userId !== userId) {
+        return res.status(404).json({ error: "Profile not found" });
+      }
+      
       const updates = req.body;
       const profile = await storage.updateTravelerProfile(id, updates);
       if (!profile) {

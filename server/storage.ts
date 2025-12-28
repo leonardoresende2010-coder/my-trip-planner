@@ -1,7 +1,6 @@
 import { 
-  users, destinations, aiQueries, documents, conversations, messages,
+  destinations, aiQueries, documents, conversations, messages,
   travelerProfiles, pointsOfInterest,
-  type User, type InsertUser,
   type Destination, type InsertDestination,
   type AiQuery, type InsertAiQuery,
   type Document, type InsertDocument,
@@ -14,11 +13,6 @@ import { db } from "./db";
 import { eq, desc, ilike, or, and } from "drizzle-orm";
 
 export interface IStorage {
-  // Users
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-  
   // Destinations
   getDestination(id: number): Promise<Destination | undefined>;
   searchDestinations(query: string): Promise<Destination[]>;
@@ -47,6 +41,7 @@ export interface IStorage {
   
   // Traveler Profiles
   getTravelerProfile(id: number): Promise<TravelerProfile | undefined>;
+  getProfileByUserId(userId: string): Promise<TravelerProfile | undefined>;
   getLatestProfile(): Promise<TravelerProfile | undefined>;
   createTravelerProfile(profile: InsertTravelerProfile): Promise<TravelerProfile>;
   updateTravelerProfile(id: number, profile: Partial<InsertTravelerProfile>): Promise<TravelerProfile | undefined>;
@@ -60,21 +55,6 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  // Users
-  async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user || undefined;
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user || undefined;
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
-    return user;
-  }
 
   // Destinations
   async getDestination(id: number): Promise<Destination | undefined> {
@@ -162,6 +142,11 @@ export class DatabaseStorage implements IStorage {
   // Traveler Profiles
   async getTravelerProfile(id: number): Promise<TravelerProfile | undefined> {
     const [profile] = await db.select().from(travelerProfiles).where(eq(travelerProfiles.id, id));
+    return profile || undefined;
+  }
+
+  async getProfileByUserId(userId: string): Promise<TravelerProfile | undefined> {
+    const [profile] = await db.select().from(travelerProfiles).where(eq(travelerProfiles.userId, userId));
     return profile || undefined;
   }
 

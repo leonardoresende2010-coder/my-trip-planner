@@ -3,20 +3,8 @@ import { pgTable, text, varchar, serial, integer, timestamp, real, jsonb } from 
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Users table
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
-});
-
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
-
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// Re-export auth models (required for Replit Auth)
+export * from "./models/auth";
 
 // Destinations table for caching destination info
 export const destinations = pgTable("destinations", {
@@ -112,10 +100,34 @@ export type InsertMessage = z.infer<typeof insertMessageSchema>;
 // Traveler Profile for personalized recommendations
 export const travelerProfiles = pgTable("traveler_profiles", {
   id: serial("id").primaryKey(),
-  estilo: text("estilo").notNull().default("medium"), // low, medium, high
+  userId: varchar("user_id").notNull(), // Link to authenticated user
+  
+  // Group composition
+  numAdultos: integer("num_adultos").notNull().default(1),
+  numCriancas: integer("num_criancas").notNull().default(0),
+  numHomens: integer("num_homens").notNull().default(0),
+  numMulheres: integer("num_mulheres").notNull().default(0),
+  idadeMedia: text("idade_media").notNull().default("adulto"), // crianca, jovem, adulto, senior
+  
+  // Trip details
+  duracaoDias: integer("duracao_dias").notNull().default(7),
+  
+  // Preferences
+  estilo: text("estilo").notNull().default("medium"), // low, medium, high, mixed
   ritmo: text("ritmo").notNull().default("normal"), // leve, normal, intenso
-  interesses: text("interesses").array().notNull().default([]), // cultura, comida, natureza, urbano
-  sensibilidades: text("sensibilidades").array().notNull().default([]), // cansaço, assédio, risco
+  preferenciasClima: text("preferencias_clima").array().notNull().default([]), // quente, frio, ameno, muito_frio
+  interesses: text("interesses").array().notNull().default([]), // cultura, gastronomia, aventura, praia, montanha, vida_noturna, compras, natureza, historia, arte
+  sensibilidades: text("sensibilidades").array().notNull().default([]), // cansaço, assédio, risco, multidão
+  
+  // Budget
+  orcamentoDisponivel: real("orcamento_disponivel"),
+  tipoViagem: text("tipo_viagem").notNull().default("medium"), // low_cost, medium, high_end, mixed
+  avaliacaoOrcamento: text("avaliacao_orcamento"), // Result from budget evaluation
+  perfilRecomendado: text("perfil_recomendado"), // low, medium, high
+  
+  // Profile completion
+  perfilCompleto: integer("perfil_completo").notNull().default(0), // 0-100 percentage
+  
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
@@ -142,6 +154,19 @@ export const pointsOfInterest = pgTable("points_of_interest", {
   imageUrl: text("image_url"),
   rating: real("rating"),
   estimatedCost: real("estimated_cost"),
+  
+  // Perrengue metrics
+  perrengueScore: real("perrengue_score"), // 1-10
+  climaResumo: text("clima_resumo"),
+  receptividadeResumo: text("receptividade_resumo"),
+  
+  // Reviews and media
+  avaliacoesBrasileiros: text("avaliacoes_brasileiros"), // JSON string of reviews
+  youtubeVideoId: text("youtube_video_id"),
+  youtubeVideoTitle: text("youtube_video_title"),
+  youtubeViews: integer("youtube_views"),
+  youtubeLikes: integer("youtube_likes"),
+  
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 

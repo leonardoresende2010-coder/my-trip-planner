@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { TravelerProfile } from "@shared/schema";
+import { useAuth } from "@/hooks/use-auth";
 
 interface ProfileContextType {
   profile: TravelerProfile | null;
@@ -14,17 +15,14 @@ interface ProfileContextType {
 
 const ProfileContext = createContext<ProfileContextType | null>(null);
 
-const PROFILE_STORAGE_KEY = "perrengue.profile";
-
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [localProfile, setLocalProfile] = useState<TravelerProfile | null>(() => {
-    const stored = localStorage.getItem(PROFILE_STORAGE_KEY);
-    return stored ? JSON.parse(stored) : null;
-  });
 
-  const { data: serverProfile, isLoading } = useQuery<TravelerProfile | null>({
+  const { data: serverProfile, isLoading, error } = useQuery<TravelerProfile | null>({
     queryKey: ["/api/profile"],
+    enabled: !!user,
+    retry: false,
   });
 
   const createMutation = useMutation({
@@ -32,9 +30,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       const res = await apiRequest("POST", "/api/profile", data);
       return res.json();
     },
-    onSuccess: (data) => {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(data));
-      setLocalProfile(data);
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
     },
   });
@@ -44,27 +40,20 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       const res = await apiRequest("PATCH", `/api/profile/${id}`, data);
       return res.json();
     },
-    onSuccess: (data) => {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(data));
-      setLocalProfile(data);
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
     },
   });
 
   useEffect(() => {
-    if (serverProfile) {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(serverProfile));
-      setLocalProfile(serverProfile);
-    }
-  }, [serverProfile]);
-
-  useEffect(() => {
-    if (!isLoading && !serverProfile && !localProfile) {
+    if (!isLoading && !serverProfile && user) {
       setShowOnboarding(true);
+    } else {
+      setShowOnboarding(false);
     }
-  }, [isLoading, serverProfile, localProfile]);
+  }, [isLoading, serverProfile, user]);
 
-  const profile = serverProfile || localProfile;
+  const profile = serverProfile || null;
 
   const createProfile = useCallback(async (data: Partial<TravelerProfile>) => {
     await createMutation.mutateAsync(data);
