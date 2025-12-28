@@ -496,7 +496,7 @@ Considere destinos variados (Europa, Asia, Americas) que combinem com o perfil. 
         ? `Perfil do viajante: Estilo=${profile.estilo}, Ritmo=${profile.ritmo}, Interesses=${profile.interesses.join(",")}, Sensibilidades=${profile.sensibilidades.join(",")}`
         : "Perfil padrão: viajante moderado";
 
-      const prompt = `Você é um especialista em viagens. Gere 6 pontos de interesse próximos às coordenadas (${lat}, ${lng}).
+      const prompt = `Voce e um especialista em viagens para brasileiros. Gere 6 pontos de interesse proximos as coordenadas (${lat}, ${lng}).
 
 ${profileContext}
 
@@ -506,12 +506,15 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
   "pois": [
     {
       "name": "<nome do local>",
-      "type": "<restaurante | atração | natureza | cultural | compras>",
-      "description": "<descrição curta de 1-2 frases>",
-      "lat": <latitude próxima>,
-      "lng": <longitude próxima>,
+      "type": "<restaurante | atracao | natureza | cultural | compras>",
+      "description": "<descricao curta de 1-2 frases>",
+      "lat": <latitude proxima>,
+      "lng": <longitude proxima>,
       "rating": <nota de 1-5>,
-      "estimatedCost": <custo estimado em BRL>
+      "estimatedCost": <custo estimado em BRL>,
+      "perrengueScore": <1-10, onde 1=muito tranquilo, 10=muito desconfortavel para brasileiros>,
+      "climaResumo": "<resumo do clima no local: Quente, Ameno, Frio>",
+      "receptividadeResumo": "<como tratam turistas brasileiros: Muito Acolhedor, Acolhedor, Neutro, Reservado>"
     }
   ]
 }`;
@@ -538,6 +541,9 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
           lng: p.lng || lng + (Math.random() - 0.5) * 0.02,
           rating: p.rating,
           estimatedCost: p.estimatedCost,
+          perrengueScore: p.perrengueScore || 5,
+          climaResumo: p.climaResumo || null,
+          receptividadeResumo: p.receptividadeResumo || null,
         }))
       );
 
@@ -566,7 +572,7 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
         ? `Perfil do viajante: Estilo=${profile.estilo}, Ritmo=${profile.ritmo}, Interesses=${profile.interesses.join(",")}, Sensibilidades=${profile.sensibilidades.join(",")}`
         : "Perfil padrão: viajante moderado";
 
-      const prompt = `Você é um especialista em viagens para ${city}${country ? ", " + country : ""}. Gere 8 pontos de interesse imperdíveis na cidade.
+      const prompt = `Voce e um especialista em viagens para brasileiros em ${city}${country ? ", " + country : ""}. Gere 8 pontos de interesse imperdiveis na cidade.
 
 ${profileContext}
 
@@ -576,14 +582,17 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
   "pois": [
     {
       "name": "<nome do local>",
-      "type": "<restaurante | atração | natureza | cultural | compras>",
-      "description": "<descrição curta de 1-2 frases>",
+      "type": "<restaurante | atracao | natureza | cultural | compras>",
+      "description": "<descricao curta de 1-2 frases>",
       "lat": <latitude real do local>,
       "lng": <longitude real do local>,
       "city": "${city}",
       "country": "${country || ""}",
       "rating": <nota de 1-5>,
-      "estimatedCost": <custo estimado em BRL>
+      "estimatedCost": <custo estimado em BRL>,
+      "perrengueScore": <1-10, onde 1=muito tranquilo sem assedio, 10=muito desconfortavel com vendedores insistentes>,
+      "climaResumo": "<clima tipico do local: Tropical, Quente, Ameno, Frio, Muito Frio>",
+      "receptividadeResumo": "<como tratam turistas brasileiros: Muito Acolhedor, Acolhedor, Neutro, Reservado>"
     }
   ]
 }`;
@@ -612,6 +621,9 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
           country: p.country || country,
           rating: p.rating,
           estimatedCost: p.estimatedCost,
+          perrengueScore: p.perrengueScore || 5,
+          climaResumo: p.climaResumo || null,
+          receptividadeResumo: p.receptividadeResumo || null,
         }))
       );
 

@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Progress } from "@/components/ui/progress";
+import { queryClient } from "@/lib/queryClient";
 import { 
   Compass, 
   DollarSign, 
@@ -94,6 +95,7 @@ export function OnboardingModal() {
         perfilCompleto,
         tipoViagem: estilo,
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/destinations/suggestions"] });
     } finally {
       setIsSubmitting(false);
     }

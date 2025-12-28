@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Star, Navigation, Plus } from "lucide-react";
+import { MapPin, Star, Navigation, Plus, AlertTriangle, Thermometer, Heart } from "lucide-react";
 import type { PointOfInterest } from "@shared/schema";
 import { useLocation } from "@/contexts/LocationContext";
 
@@ -14,26 +14,30 @@ interface POICardProps {
 export function POICard({ poi, onAddToRoute, isInRoute }: POICardProps) {
   const { lat, lng, hasLocation } = useLocation();
 
-  const getTypeIcon = (type: string) => {
-    switch (type.toLowerCase()) {
-      case "restaurante": return "food";
-      case "atração": return "landmark";
-      case "natureza": return "tree";
-      case "cultural": return "building";
-      case "compras": return "shopping";
-      default: return "pin";
-    }
-  };
-
   const getTypeColor = (type: string) => {
     switch (type.toLowerCase()) {
       case "restaurante": return "bg-orange-500/10 text-orange-600 dark:text-orange-400";
+      case "atracao": 
       case "atração": return "bg-blue-500/10 text-blue-600 dark:text-blue-400";
       case "natureza": return "bg-green-500/10 text-green-600 dark:text-green-400";
       case "cultural": return "bg-purple-500/10 text-purple-600 dark:text-purple-400";
       case "compras": return "bg-pink-500/10 text-pink-600 dark:text-pink-400";
       default: return "bg-gray-500/10 text-gray-600 dark:text-gray-400";
     }
+  };
+
+  const getPerrengueColor = (score: number | null) => {
+    if (!score) return "text-muted-foreground";
+    if (score <= 3) return "text-green-600 dark:text-green-400";
+    if (score <= 6) return "text-yellow-600 dark:text-yellow-400";
+    return "text-red-600 dark:text-red-400";
+  };
+
+  const getPerrengueLabel = (score: number | null) => {
+    if (!score) return null;
+    if (score <= 3) return "Tranquilo";
+    if (score <= 6) return "Moderado";
+    return "Alto Perrengue";
   };
 
   const handleDirections = () => {
@@ -69,6 +73,29 @@ export function POICard({ poi, onAddToRoute, isInRoute }: POICardProps) {
           <p className="text-sm text-muted-foreground line-clamp-2">
             {poi.description}
           </p>
+        )}
+
+        {(poi.perrengueScore || poi.climaResumo || poi.receptividadeResumo) && (
+          <div className="flex flex-wrap gap-2 text-xs">
+            {poi.perrengueScore && (
+              <div className={`flex items-center gap-1 ${getPerrengueColor(poi.perrengueScore)}`} data-testid={`text-poi-perrengue-${poi.id}`}>
+                <AlertTriangle className="h-3 w-3" />
+                <span>{getPerrengueLabel(poi.perrengueScore)} ({poi.perrengueScore}/10)</span>
+              </div>
+            )}
+            {poi.climaResumo && (
+              <div className="flex items-center gap-1 text-muted-foreground" data-testid={`text-poi-clima-${poi.id}`}>
+                <Thermometer className="h-3 w-3" />
+                <span>{poi.climaResumo}</span>
+              </div>
+            )}
+            {poi.receptividadeResumo && (
+              <div className="flex items-center gap-1 text-muted-foreground" data-testid={`text-poi-receptividade-${poi.id}`}>
+                <Heart className="h-3 w-3" />
+                <span>{poi.receptividadeResumo}</span>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="flex items-center justify-between gap-2">
