@@ -61,7 +61,7 @@ export function CostComparison({ custoLow, custoMedium, custoHigh }: CostCompari
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
           <DollarSign className="h-5 w-5 text-green-500" />
-          Custo de Vida (por dia)
+          Custo de Viagem (por dia)
         </CardTitle>
       </CardHeader>
       <CardContent>

@@ -6,6 +6,7 @@ import { PerrengueIndex } from "@/components/PerrengueIndex";
 import { ClimateCard } from "@/components/ClimateCard";
 import { CostComparison } from "@/components/CostComparison";
 import { TransportVerdict } from "@/components/TransportVerdict";
+import { MedicalAssistance } from "@/components/MedicalAssistance";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -14,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
+import { useDestination } from "@/contexts/DestinationContext";
 import type { Destination } from "@shared/schema";
 
 interface DestinationSuggestion {
@@ -38,6 +40,7 @@ export default function Home() {
   const [destination, setDestination] = useState<Destination | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const { user } = useAuth();
+  const { setSelectedDestination } = useDestination();
 
   const suggestionsQuery = useQuery<SuggestionsResponse>({
     queryKey: ["/api/destinations/suggestions"],
@@ -70,6 +73,7 @@ export default function Home() {
   };
 
   const handleSelectSuggestion = (city: string, country: string) => {
+    setSelectedDestination({ city, country });
     searchMutation.mutate(`${city}, ${country}`);
   };
 
@@ -106,7 +110,7 @@ export default function Home() {
                 </Button>
               </div>
               <CardDescription>
-                Baseado no seu perfil de viagem, a IA sugere destinos ideais para voce.
+                Baseado no seu perfil de viagem, sugerimos destinos ideais para voce.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -186,7 +190,7 @@ export default function Home() {
         </Card>
 
         {searchMutation.isPending && (
-          <LoadingState message="Analisando destino com IA..." />
+          <LoadingState message="Analisando destino..." />
         )}
 
         {searchMutation.isError && (
@@ -215,7 +219,7 @@ export default function Home() {
               <div className="ml-auto">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Sparkles className="h-4 w-4 text-yellow-500" />
-                  Analise IA
+                  Analise Inteligente
                 </div>
               </div>
             </div>
@@ -242,6 +246,8 @@ export default function Home() {
                 descricao={destination.transporteDescricao} 
               />
             </div>
+
+            <MedicalAssistance score={destination.assistenciaMedica ?? 5} />
           </div>
         )}
 

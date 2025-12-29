@@ -15,11 +15,11 @@ export default function Landing() {
         <header className="text-center mb-16">
           <div className="flex items-center justify-center gap-3 mb-6">
             <Plane className="h-12 w-12 text-white" />
-            <h1 className="text-4xl md:text-5xl font-bold text-white">Perrengue</h1>
+            <h1 className="text-4xl md:text-5xl font-bold text-white">No perrengue</h1>
           </div>
           
           <h2 className="text-2xl md:text-3xl text-white/90 font-light mb-4">
-            Bem vindo ao The Perrengue
+            Bem vindo ao No perrengue
           </h2>
           <p className="text-xl text-white/80 max-w-2xl mx-auto">
             Sua curadoria anti-frustração para viagens internacionais
@@ -100,7 +100,7 @@ export default function Landing() {
           <Card className="bg-white/10 backdrop-blur-sm border-white/20">
             <CardContent className="p-6 text-center">
               <Compass className="h-8 w-8 text-white mx-auto mb-3" />
-              <h3 className="font-semibold text-white mb-2">IA Planner</h3>
+              <h3 className="font-semibold text-white mb-2">Planejador Inteligente</h3>
               <p className="text-sm text-white/70">
                 Roteiros inteligentes com pontos de interesse
               </p>

@@ -36,7 +36,7 @@ const menuItems = [
     description: "Pontos de interesse",
   },
   {
-    title: "Planejador IA",
+    title: "Planejador Inteligente",
     url: "/planner",
     icon: Brain,
     description: "Sugestoes inteligentes",
@@ -68,7 +68,7 @@ export function AppSidebar() {
             </div>
             <div className="flex flex-col">
               <span className="text-lg font-semibold" data-testid="text-app-title">
-                Perrengue
+                No perrengue
               </span>
               <span className="text-xs text-muted-foreground">
                 Planejador de Viagem

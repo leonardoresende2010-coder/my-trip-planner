@@ -18,8 +18,9 @@ export const destinations = pgTable("destinations", {
   custoLow: real("custo_low").notNull().default(150),
   custoMedium: real("custo_medium").notNull().default(350),
   custoHigh: real("custo_high").notNull().default(800),
-  transporteRecomendado: text("transporte_recomendado").notNull().default("Transporte Público"),
+  transporteRecomendado: text("transporte_recomendado").notNull().default("Transporte Publico"),
   transporteDescricao: text("transporte_descricao"),
+  assistenciaMedica: real("assistencia_medica").notNull().default(5),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 

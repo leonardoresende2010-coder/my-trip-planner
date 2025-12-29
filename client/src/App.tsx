@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar } from "@/components/AppSidebar";
 import { ProfileProvider } from "@/contexts/ProfileContext";
 import { LocationProvider } from "@/contexts/LocationContext";
+import { DestinationProvider } from "@/contexts/DestinationContext";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
@@ -42,24 +43,26 @@ function AuthenticatedApp() {
   return (
     <ProfileProvider>
       <LocationProvider>
-        <TooltipProvider>
-          <SidebarProvider style={style as React.CSSProperties}>
-            <div className="flex h-screen w-full">
-              <AppSidebar />
-              <div className="flex flex-col flex-1 min-w-0">
-                <header className="flex items-center justify-between gap-4 p-3 border-b bg-background sticky top-0 z-50">
-                  <SidebarTrigger data-testid="button-sidebar-toggle" />
-                  <ThemeToggle />
-                </header>
-                <main className="flex-1 overflow-hidden flex flex-col">
-                  <Router />
-                </main>
+        <DestinationProvider>
+          <TooltipProvider>
+            <SidebarProvider style={style as React.CSSProperties}>
+              <div className="flex h-screen w-full">
+                <AppSidebar />
+                <div className="flex flex-col flex-1 min-w-0">
+                  <header className="flex items-center justify-between gap-4 p-3 border-b bg-background sticky top-0 z-50">
+                    <SidebarTrigger data-testid="button-sidebar-toggle" />
+                    <ThemeToggle />
+                  </header>
+                  <main className="flex-1 overflow-hidden flex flex-col">
+                    <Router />
+                  </main>
+                </div>
               </div>
-            </div>
-          </SidebarProvider>
-          <OnboardingModal />
-          <Toaster />
-        </TooltipProvider>
+            </SidebarProvider>
+            <OnboardingModal />
+            <Toaster />
+          </TooltipProvider>
+        </DestinationProvider>
       </LocationProvider>
     </ProfileProvider>
   );

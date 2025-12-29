@@ -45,25 +45,26 @@ export async function registerRoutes(
         ? `\n\nPerfil do viajante: Estilo=${profile.estilo}, Ritmo=${profile.ritmo}, Interesses=${profile.interesses.join(",")}, Sensibilidades=${profile.sensibilidades.join(",")}`
         : "";
 
-      const prompt = `Você é um especialista em viagens para brasileiros. Analise o destino "${query}" e forneça informações detalhadas no formato JSON.${profileContext}
+      const prompt = `Voce e um especialista em viagens para brasileiros. Analise o destino "${query}" e forneca informacoes detalhadas no formato JSON.${profileContext}
 
-IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicações adicionais.
+IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`, sem explicacoes adicionais.
 
 {
   "name": "Nome da cidade",
-  "country": "Nome do país",
-  "perrengueVendedores": <número de 1-10, onde 1=nenhum assédio, 10=assédio extremo de vendedores ambulantes>,
-  "perrengueSeguranca": <número de 1-10, onde 1=muito perigoso, 10=extremamente seguro>,
-  "clima": "<descrição breve do clima típico, ex: Tropical, Temperado, Frio>",
-  "receptividade": "<como a população local trata turistas brasileiros, ex: Muito Acolhedor, Acolhedor, Neutro, Reservado>",
-  "custoLow": <custo diário em BRL para viajante econômico, hostel, comida de rua>,
-  "custoMedium": <custo diário em BRL para viajante médio, hotel 3*, restaurantes>,
-  "custoHigh": <custo diário em BRL para viajante premium, hotel 5*, experiências exclusivas>,
-  "transporteRecomendado": "<Transporte Público / Uber e Táxi / Aluguel de Carro>",
-  "transporteDescricao": "<explicação curta de por que essa opção é melhor>"
+  "country": "Nome do pais",
+  "perrengueVendedores": <numero de 1-10, onde 1=nenhum assedio, 10=assedio extremo de vendedores ambulantes>,
+  "perrengueSeguranca": <numero de 1-10, onde 1=muito perigoso, 10=extremamente seguro>,
+  "clima": "<descricao breve do clima tipico, ex: Tropical, Temperado, Frio>",
+  "receptividade": "<como a populacao local trata turistas brasileiros, ex: Muito Acolhedor, Acolhedor, Neutro, Reservado>",
+  "custoLow": <custo diario em BRL para viajante economico, hostel, comida de rua>,
+  "custoMedium": <custo diario em BRL para viajante medio, hotel 3*, restaurantes>,
+  "custoHigh": <custo diario em BRL para viajante premium, hotel 5*, experiencias exclusivas>,
+  "transporteRecomendado": "<Transporte Publico / Uber e Taxi / Aluguel de Carro>",
+  "transporteDescricao": "<explicacao curta de por que essa opcao e melhor>",
+  "assistenciaMedica": <numero de 0-10, onde 0=sem infraestrutura medica, 10=excelente: hospitais modernos, farmacias 24h, ambulancias rapidas>
 }
 
-Considere a taxa de câmbio atual e custos reais para brasileiros viajando para esse destino.`;
+Considere a taxa de cambio atual e custos reais para brasileiros viajando para esse destino. Para assistencia medica, avalie a disponibilidade de hospitais, postos de saude, farmacias e tempo de resposta de emergencias na regiao.`;
 
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
@@ -89,8 +90,9 @@ Considere a taxa de câmbio atual e custos reais para brasileiros viajando para 
         custoLow: destinationData.custoLow || 200,
         custoMedium: destinationData.custoMedium || 400,
         custoHigh: destinationData.custoHigh || 800,
-        transporteRecomendado: destinationData.transporteRecomendado || "Transporte Público",
+        transporteRecomendado: destinationData.transporteRecomendado || "Transporte Publico",
         transporteDescricao: destinationData.transporteDescricao || null,
+        assistenciaMedica: destinationData.assistenciaMedica || 5,
       });
 
       res.json(newDestination);
@@ -794,7 +796,8 @@ IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
       "description": "<descricao de 1-2 frases do que o video aborda>",
       "relevance": "<por que e util para o viajante>",
       "searchUrl": "<URL de busca no YouTube: https://www.youtube.com/results?search_query=...>",
-      "topics": ["<topico 1>", "<topico 2>"]
+      "topics": ["<topico 1>", "<topico 2>"],
+      "thumbnailKeywords": "<palavras-chave para descrever a thumbnail ideal, ex: aurora boreal noruega paisagem>"
     }
   ],
   "recommendedChannels": [
@@ -821,6 +824,19 @@ Sugira entre 4 e 6 videos relevantes e 3 canais recomendados. Gere URLs de busca
       }
 
       const data = JSON.parse(jsonMatch[0]);
+      
+      // Add thumbnail URLs to videos based on keywords
+      if (data.videos && Array.isArray(data.videos)) {
+        data.videos = data.videos.map((video: any, index: number) => {
+          const keywords = video.thumbnailKeywords || searchQuery;
+          const encodedKeywords = encodeURIComponent(keywords);
+          return {
+            ...video,
+            thumbnailUrl: `https://source.unsplash.com/400x225/?${encodedKeywords},travel&sig=${index}`,
+          };
+        });
+      }
+      
       res.json(data);
     } catch (error) {
       console.error("Error searching YouTube videos:", error);

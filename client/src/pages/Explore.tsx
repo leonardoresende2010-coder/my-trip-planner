@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { POICard } from "@/components/POICard";
 import { useLocation } from "@/contexts/LocationContext";
+import { useDestination } from "@/contexts/DestinationContext";
 import { apiRequest } from "@/lib/queryClient";
-import { MapPin, Navigation, Search, Loader2, Route, ExternalLink, MessageSquare, Play, ThumbsUp, ThumbsDown, Minus, AlertCircle, Youtube } from "lucide-react";
+import { MapPin, Navigation, Search, Loader2, Route, ExternalLink, MessageSquare, Play, ThumbsUp, ThumbsDown, Minus, AlertCircle, Youtube, X } from "lucide-react";
 import type { PointOfInterest } from "@shared/schema";
 
 interface Review {
@@ -34,6 +35,7 @@ interface Video {
   relevance: string;
   searchUrl: string;
   topics: string[];
+  thumbnailUrl?: string;
 }
 
 interface VideosData {
@@ -44,12 +46,25 @@ interface VideosData {
 
 export default function Explore() {
   const { lat, lng, hasLocation, loading: locationLoading, error: locationError, requestLocation } = useLocation();
+  const { selectedDestination, clearDestination } = useDestination();
   const [nearbyPois, setNearbyPois] = useState<PointOfInterest[]>([]);
   const [destinationPois, setDestinationPois] = useState<PointOfInterest[]>([]);
   const [selectedPois, setSelectedPois] = useState<PointOfInterest[]>([]);
   const [citySearch, setCitySearch] = useState("");
   const [reviewsData, setReviewsData] = useState<ReviewsData | null>(null);
   const [videosData, setVideosData] = useState<VideosData | null>(null);
+  const [hasLoadedFromContext, setHasLoadedFromContext] = useState(false);
+
+  const activeDestination = selectedDestination ? `${selectedDestination.city}, ${selectedDestination.country}` : citySearch;
+
+  useEffect(() => {
+    if (selectedDestination && !hasLoadedFromContext) {
+      const dest = `${selectedDestination.city}, ${selectedDestination.country}`;
+      setCitySearch(dest);
+      destinationMutation.mutate(dest);
+      setHasLoadedFromContext(true);
+    }
+  }, [selectedDestination, hasLoadedFromContext]);
 
   const nearbyMutation = useMutation({
     mutationFn: async () => {
@@ -186,26 +201,49 @@ export default function Explore() {
                 Explorar Destino
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSearchCity} className="flex gap-2">
-                <Input
-                  placeholder="Digite uma cidade..."
-                  value={citySearch}
-                  onChange={(e) => setCitySearch(e.target.value)}
-                  data-testid="input-city-search"
-                />
-                <Button 
-                  type="submit" 
-                  disabled={destinationMutation.isPending || !citySearch.trim()}
-                  data-testid="button-search-city"
-                >
-                  {destinationMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Search className="h-4 w-4" />
-                  )}
-                </Button>
-              </form>
+            <CardContent className="space-y-3">
+              {selectedDestination && (
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />
+                    {selectedDestination.city}, {selectedDestination.country}
+                  </Badge>
+                  <Button 
+                    variant="ghost" 
+                    size="icon"
+                    onClick={() => {
+                      clearDestination();
+                      setCitySearch("");
+                      setDestinationPois([]);
+                      setHasLoadedFromContext(false);
+                    }}
+                    data-testid="button-clear-destination"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+              {!selectedDestination && (
+                <form onSubmit={handleSearchCity} className="flex gap-2">
+                  <Input
+                    placeholder="Digite uma cidade..."
+                    value={citySearch}
+                    onChange={(e) => setCitySearch(e.target.value)}
+                    data-testid="input-city-search"
+                  />
+                  <Button 
+                    type="submit" 
+                    disabled={destinationMutation.isPending || !citySearch.trim()}
+                    data-testid="button-search-city"
+                  >
+                    {destinationMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Search className="h-4 w-4" />
+                    )}
+                  </Button>
+                </form>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -267,7 +305,7 @@ export default function Explore() {
           <div className="space-y-4">
             <h2 className="text-xl font-semibold flex items-center gap-2">
               <MapPin className="h-5 w-5" />
-              Pontos em {citySearch}
+              Pontos em {activeDestination}
             </h2>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {destinationPois.map(poi => (
@@ -294,7 +332,7 @@ export default function Explore() {
           </Card>
         )}
 
-        {(destinationPois.length > 0 || citySearch) && (
+        {(destinationPois.length > 0 || activeDestination) && (
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader>
@@ -305,11 +343,11 @@ export default function Explore() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Veja o que viajantes brasileiros dizem sobre {citySearch || "este destino"}
+                  Veja o que viajantes brasileiros dizem sobre {activeDestination || "este destino"}
                 </p>
                 <Button 
-                  onClick={() => reviewsMutation.mutate(citySearch)}
-                  disabled={reviewsMutation.isPending || !citySearch.trim()}
+                  onClick={() => reviewsMutation.mutate(activeDestination)}
+                  disabled={reviewsMutation.isPending || !activeDestination.trim()}
                   className="w-full"
                   data-testid="button-search-reviews"
                 >
@@ -332,11 +370,11 @@ export default function Explore() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Assista videos de criadores brasileiros sobre {citySearch || "este destino"}
+                  Assista videos de criadores brasileiros sobre {activeDestination || "este destino"}
                 </p>
                 <Button 
-                  onClick={() => videosMutation.mutate(citySearch)}
-                  disabled={videosMutation.isPending || !citySearch.trim()}
+                  onClick={() => videosMutation.mutate(activeDestination)}
+                  disabled={videosMutation.isPending || !activeDestination.trim()}
                   className="w-full"
                   data-testid="button-search-videos"
                 >
@@ -429,8 +467,17 @@ export default function Explore() {
             
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {videosData.videos.map((video, idx) => (
-                <Card key={idx} className="hover-elevate" data-testid={`card-video-${idx}`}>
+                <Card key={idx} className="hover-elevate overflow-visible" data-testid={`card-video-${idx}`}>
                   <CardContent className="p-4 space-y-3">
+                    {video.thumbnailUrl && (
+                      <div className="aspect-video bg-muted rounded-md overflow-hidden">
+                        <img 
+                          src={video.thumbnailUrl} 
+                          alt={video.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-medium line-clamp-2">{video.title}</h3>
                     </div>
