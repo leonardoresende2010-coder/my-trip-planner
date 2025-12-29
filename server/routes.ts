@@ -844,6 +844,95 @@ Sugira entre 4 e 6 videos relevantes e 3 canais recomendados. Gere URLs de busca
     }
   });
 
+  // Budget plan endpoint
+  app.post("/api/budget/plan", async (req: Request, res: Response) => {
+    try {
+      const { orcamentoTotal, diasViagem, numViajantes, destino } = req.body;
+      
+      if (!orcamentoTotal || !diasViagem || !numViajantes || !destino) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const diariaTotal = orcamentoTotal / diasViagem;
+      const diariaPorPessoa = diariaTotal / numViajantes;
+      
+      // Classify traveler
+      let perfil = "medium";
+      let classificacao = "Viajante Confortavel";
+      let diariaRecomendada = diariaTotal;
+      
+      if (diariaPorPessoa < 200) {
+        perfil = "low_cost";
+        classificacao = "Viajante Low Cost";
+        diariaRecomendada = 200 * numViajantes;
+      } else if (diariaPorPessoa < 500) {
+        perfil = "medium";
+        classificacao = "Viajante Confortavel";
+        diariaRecomendada = 400 * numViajantes;
+      } else if (diariaPorPessoa < 800) {
+        perfil = "high_cost";
+        classificacao = "Viajante Premium";
+        diariaRecomendada = 650 * numViajantes;
+      } else {
+        perfil = "high_cost";
+        classificacao = "Viajante Ultra Premium";
+        diariaRecomendada = orcamentoTotal / diasViagem;
+      }
+
+      const prompt = `Voce e um especialista em viagens e hospedagem.
+
+Gere um plano detalhado para ${numViajantes} viajante(s) em ${destino} por ${diasViagem} dias, classificados como "${classificacao}".
+
+IMPORTANTE: Retorne APENAS o JSON, sem markdown, sem \`\`\`.
+
+{
+  "hoteis": [
+    {
+      "nome": "<nome do hotel>",
+      "tipo": "<tipo: 5 estrelas, 3 estrelas, pousada, hostel, airbnb>",
+      "priceRange": "<range de preco>",
+      "descricao": "<descricao curta>"
+    }
+  ],
+  "atracoesDiarias": [
+    {
+      "dia": 1,
+      "atracao": "<nome da atracao>",
+      "descricao": "<descricao da atracao>",
+      "tipo": "<tipo: culturalmente, natureza, gastronomia, compras, vida noturna>"
+    }
+  ]
+}
+
+Gere 3 hoteis adaptados ao perfil e ${diasViagem} atracoes (uma por dia) para ${destino}.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+
+      const text = response.text();
+      let jsonMatch = text.match(/\{[\s\S]*\}/);
+      
+      if (!jsonMatch) {
+        return res.status(500).json({ error: "Failed to parse AI response" });
+      }
+
+      const data = JSON.parse(jsonMatch[0]);
+      
+      res.json({
+        perfil,
+        classificacao,
+        diariaRecomendada,
+        hoteis: data.hoteis || [],
+        atracoesDiarias: data.atracoesDiarias || [],
+      });
+    } catch (error) {
+      console.error("Error planning budget:", error);
+      res.status(500).json({ error: "Failed to generate plan" });
+    }
+  });
+
   return httpServer;
 }
 

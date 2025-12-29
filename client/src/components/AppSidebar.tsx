@@ -1,5 +1,5 @@
 import { useLocation, Link } from "wouter";
-import { MapPin, Brain, FileText, Compass, Navigation, User, LogOut } from "lucide-react";
+import { MapPin, Brain, FileText, Compass, Navigation, User, LogOut, DollarSign } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -40,6 +40,12 @@ const menuItems = [
     url: "/planner",
     icon: Brain,
     description: "Sugestoes inteligentes",
+  },
+  {
+    title: "Planejador de Orcamento",
+    url: "/orcamento",
+    icon: DollarSign,
+    description: "Hoteis e atracoes",
   },
   {
     title: "Documentos",

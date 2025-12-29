@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plane, MapPin, FileText, Compass, Users, Shield } from "lucide-react";
+import aviadorVideo from "@assets/aviador-1_1766968378670.mp4";
 
 export default function Landing() {
   const handleLogin = () => {
@@ -8,8 +9,21 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1E3A8A] via-[#1e40af] to-[#3b82f6]">
+    <div className="min-h-screen bg-gradient-to-br from-[#1E3A8A] via-[#1e40af] to-[#3b82f6] overflow-hidden relative">
       <div className="absolute inset-0 bg-black/20" />
+      
+      <div className="absolute top-1/4 w-full h-32 overflow-hidden pointer-events-none">
+        <video 
+          src={aviadorVideo} 
+          autoPlay 
+          muted 
+          loop 
+          className="h-full object-cover"
+          style={{
+            animation: "slideLeftToRight 15s linear infinite"
+          }}
+        />
+      </div>
       
       <div className="relative z-10 container mx-auto px-4 py-12">
         <header className="text-center mb-16">

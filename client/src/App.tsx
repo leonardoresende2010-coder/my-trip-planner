@@ -19,6 +19,7 @@ import Documents from "@/pages/Documents";
 import Profile from "@/pages/Profile";
 import Explore from "@/pages/Explore";
 import Landing from "@/pages/Landing";
+import BudgetPlanner from "@/pages/BudgetPlanner";
 import { Loader2 } from "lucide-react";
 
 function Router() {
@@ -29,6 +30,7 @@ function Router() {
       <Route path="/documents" component={Documents} />
       <Route path="/profile" component={Profile} />
       <Route path="/explore" component={Explore} />
+      <Route path="/orcamento" component={BudgetPlanner} />
       <Route component={NotFound} />
     </Switch>
   );
